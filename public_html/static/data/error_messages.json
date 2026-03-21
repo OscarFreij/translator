@@ -1,0 +1,7 @@
+{
+    "errorMessages": {
+        "invalidInput": "Invalid input. Please enter valid text to translate.",
+        "translationError": "An error occurred during translation. Please try again.",
+        "unsupportedFormat": "The selected format is not supported. Please choose a different format."
+    }
+}
