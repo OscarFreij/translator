@@ -21,9 +21,21 @@
             <option value="auto">Auto-detect</option>
             <option value="alphanumeric">Alphanumeric</option>
             <option value="binary">Binary</option>
+            <option value="hex">HEX</option>
             <option value="morse">Morse Code</option>
             <option value="nato">NATO Phonetic Alphabet</option>
             <option value="keypad">Keypad Numerics</option>
+            <option value="base64">Base64</option>
+            <option value="url">URL Encoding</option>
+            <option value="rot13">ROT13</option>
+            <option value="caesar">Caesar (Shift 3)</option>
+            <option value="leetspeak">Leetspeak</option>
+            <option value="roman">Roman Numerals</option>
+            <option value="piglatin">Pig Latin</option>
+            <option value="braille">Braille Unicode</option>
+            <option value="emoji">Emoji Alphabet</option>
+            <option value="tapcode">Tap Code</option>
+            <option value="qwerty_dvorak">QWERTY→Dvorak Shift</option>
         </select>
         <textarea name="inputText" id="inputText" placeholder="Enter text to translate..."></textarea>
     </div>
@@ -47,9 +59,21 @@
         <select name="outputFormat" id="outputFormat" class="format-select">
             <option value="alphanumeric">Alphanumeric</option>
             <option value="binary">Binary</option>
+            <option value="hex">HEX</option>
             <option value="morse">Morse Code</option>
             <option value="nato">NATO Phonetic Alphabet</option>
             <option value="keypad">Keypad Numerics</option>
+            <option value="base64">Base64</option>
+            <option value="url">URL Encoding</option>
+            <option value="rot13">ROT13</option>
+            <option value="caesar">Caesar (Shift 3)</option>
+            <option value="leetspeak">Leetspeak</option>
+            <option value="roman">Roman Numerals</option>
+            <option value="piglatin">Pig Latin</option>
+            <option value="braille">Braille Unicode</option>
+            <option value="emoji">Emoji Alphabet</option>
+            <option value="tapcode">Tap Code</option>
+            <option value="qwerty_dvorak">QWERTY→Dvorak Shift</option>
         </select>
         <textarea name="outputText" id="outputText" placeholder="Translated text will appear here..." readonly></textarea>
     </div>

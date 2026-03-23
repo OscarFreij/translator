@@ -4,6 +4,220 @@ let morseAudioContext = null;
 let selectedVoice = null;
 let voicesLoaded = false;
 let selectedVoiceLanguage = 'all';
+const tokenizedMapFormats = new Set(['binary', 'hex', 'morse', 'nato', 'keypad', 'tapcode']);
+const algorithmicFormats = new Set(['base64', 'url', 'piglatin', 'roman']);
+
+function toBase64(text) {
+    try {
+        const bytes = new TextEncoder().encode(text);
+        let binary = '';
+        bytes.forEach((byte) => {
+            binary += String.fromCharCode(byte);
+        });
+        return btoa(binary);
+    } catch {
+        return null;
+    }
+}
+
+function fromBase64(text) {
+    try {
+        const normalized = text.replace(/\s+/g, '');
+        const binary = atob(normalized);
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+    } catch {
+        return null;
+    }
+}
+
+function toPigLatinWord(word) {
+    const match = word.match(/^([A-Za-z]+)([^A-Za-z]*)$/);
+    if (!match) {
+        return word;
+    }
+
+    const [, letters, suffix] = match;
+    const isCapitalized = letters[0] === letters[0].toUpperCase();
+    const lower = letters.toLowerCase();
+    const vowelMatch = lower.match(/^[aeiou]/);
+    let pigLatin;
+
+    if (vowelMatch) {
+        pigLatin = `${lower}way`;
+    } else {
+        const consonantCluster = (lower.match(/^[^aeiou]+/) || [''])[0];
+        pigLatin = `${lower.slice(consonantCluster.length)}${consonantCluster}ay`;
+    }
+
+    if (isCapitalized) {
+        pigLatin = pigLatin.charAt(0).toUpperCase() + pigLatin.slice(1);
+    }
+
+    return `${pigLatin}${suffix}`;
+}
+
+function fromPigLatinWord(word) {
+    const match = word.match(/^([A-Za-z]+)([^A-Za-z]*)$/);
+    if (!match) {
+        return word;
+    }
+
+    const [, letters, suffix] = match;
+    const isCapitalized = letters[0] === letters[0].toUpperCase();
+    const lower = letters.toLowerCase();
+    let plain;
+
+    if (lower.endsWith('way')) {
+        plain = lower.slice(0, -3);
+    } else if (lower.endsWith('ay')) {
+        const core = lower.slice(0, -2);
+        const consonantCluster = (core.match(/[^aeiou]+$/) || [''])[0];
+        plain = `${consonantCluster}${core.slice(0, core.length - consonantCluster.length)}`;
+    } else {
+        return word;
+    }
+
+    if (!plain) {
+        return word;
+    }
+
+    if (isCapitalized) {
+        plain = plain.charAt(0).toUpperCase() + plain.slice(1);
+    }
+
+    return `${plain}${suffix}`;
+}
+
+function toPigLatin(text) {
+    return text.split(/(\s+)/).map((part) => (/^\s+$/.test(part) ? part : toPigLatinWord(part))).join('');
+}
+
+function fromPigLatin(text) {
+    return text.split(/(\s+)/).map((part) => (/^\s+$/.test(part) ? part : fromPigLatinWord(part))).join('');
+}
+
+function toRomanNumber(number) {
+    if (!Number.isInteger(number) || number < 1 || number > 3999) {
+        return null;
+    }
+
+    const thousands = ['', 'M', 'MM', 'MMM'];
+    const hundreds = ['', 'C', 'CC', 'CCC', 'CD', 'D', 'DC', 'DCC', 'DCCC', 'CM'];
+    const tens = ['', 'X', 'XX', 'XXX', 'XL', 'L', 'LX', 'LXX', 'LXXX', 'XC'];
+    const ones = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+
+    return `${thousands[Math.floor(number / 1000)]}${hundreds[Math.floor((number % 1000) / 100)]}${tens[Math.floor((number % 100) / 10)]}${ones[number % 10]}`;
+}
+
+function fromRomanNumber(roman) {
+    const values = {
+        I: 1,
+        V: 5,
+        X: 10,
+        L: 50,
+        C: 100,
+        D: 500,
+        M: 1000
+    };
+    const token = roman.toUpperCase();
+
+    if (!/^[IVXLCDM]+$/.test(token)) {
+        return null;
+    }
+
+    let total = 0;
+    for (let index = 0; index < token.length; index += 1) {
+        const current = values[token[index]];
+        const next = values[token[index + 1]] || 0;
+        total += current < next ? -current : current;
+    }
+
+    const normalized = toRomanNumber(total);
+    if (!normalized || normalized !== token) {
+        return null;
+    }
+
+    return String(total);
+}
+
+function toRomanText(text) {
+    return text.split(/(\s+)/).map((part) => {
+        if (/^\s+$/.test(part)) {
+            return part;
+        }
+        if (!/^\d+$/.test(part)) {
+            return part;
+        }
+        const converted = toRomanNumber(Number(part));
+        return converted || part;
+    }).join('');
+}
+
+function fromRomanText(text) {
+    return text.split(/(\s+)/).map((part) => {
+        if (/^\s+$/.test(part)) {
+            return part;
+        }
+        if (!/^[IVXLCDM]+$/i.test(part)) {
+            return part;
+        }
+        const converted = fromRomanNumber(part);
+        return converted || part;
+    }).join('');
+}
+
+function convertFromBaselineAlgorithmic(text, format) {
+    if (format === 'base64') {
+        return toBase64(text);
+    }
+
+    if (format === 'url') {
+        return encodeURIComponent(text);
+    }
+
+    if (format === 'piglatin') {
+        return toPigLatin(text);
+    }
+
+    if (format === 'roman') {
+        return toRomanText(text);
+    }
+
+    return null;
+}
+
+function convertToBaselineAlgorithmic(text, format) {
+    if (format === 'base64') {
+        return fromBase64(text);
+    }
+
+    if (format === 'url') {
+        try {
+            return decodeURIComponent(text.replace(/\+/g, '%20'));
+        } catch {
+            return null;
+        }
+    }
+
+    if (format === 'piglatin') {
+        return fromPigLatin(text);
+    }
+
+    if (format === 'roman') {
+        return fromRomanText(text);
+    }
+
+    return null;
+}
+
+function splitByFormat(text, format) {
+    if (tokenizedMapFormats.has(format)) {
+        return text.split(/\s+/).filter(Boolean);
+    }
+
+    return Array.from(text);
+}
 
 function playTone(audioContext, startTime, duration, frequency = 650, volume = 0.25) {
     const oscillator = audioContext.createOscillator();
@@ -130,7 +344,14 @@ function loadFormatMappings() {
         fetch('static/data/alphanumeric_hex.json').then(response => response.json()),
         fetch('static/data/alphanumeric_keypad.json').then(response => response.json()),
         fetch('static/data/alphanumeric_morse.json').then(response => response.json()),
-        fetch('static/data/alphanumeric_nato.json').then(response => response.json())
+        fetch('static/data/alphanumeric_nato.json').then(response => response.json()),
+        fetch('static/data/alphanumeric_rot13.json').then(response => response.json()),
+        fetch('static/data/alphanumeric_caesar.json').then(response => response.json()),
+        fetch('static/data/alphanumeric_leetspeak.json').then(response => response.json()),
+        fetch('static/data/alphanumeric_braille.json').then(response => response.json()),
+        fetch('static/data/alphanumeric_emoji.json').then(response => response.json()),
+        fetch('static/data/alphanumeric_tapcode.json').then(response => response.json()),
+        fetch('static/data/alphanumeric_qwerty_dvorak.json').then(response => response.json())
     ]).then((datasets) => {
         return datasets.reduce((accumulator, dataset) => {
             accumulator[dataset.value] = dataset;
@@ -188,18 +409,27 @@ function translateText(inputText, inputFormat, outputFormat) {
         return '';
     }
 
-    const inputFormatMap = getFormatMap(inputFormat);
-    const outputFormatMap = getFormatMap(outputFormat);
+    const inputNeedsMap = inputFormat !== baselineFormat && !algorithmicFormats.has(inputFormat);
+    const outputNeedsMap = outputFormat !== baselineFormat && !algorithmicFormats.has(outputFormat);
+    const inputFormatMap = inputNeedsMap ? getFormatMap(inputFormat) : null;
+    const outputFormatMap = outputNeedsMap ? getFormatMap(outputFormat) : null;
 
-    if (!inputFormatMap || !outputFormatMap) {
+    if ((inputNeedsMap && !inputFormatMap) || (outputNeedsMap && !outputFormatMap)) {
         displayError('unsupportedFormat');
         return '';
     }
 
-    let baselineCharacters;
+    let baselineText;
 
     if (inputFormat === baselineFormat) {
-        baselineCharacters = inputText.split('');
+        baselineText = inputText;
+    } else if (algorithmicFormats.has(inputFormat)) {
+        const decodedText = convertToBaselineAlgorithmic(inputText, inputFormat);
+        if (decodedText === null) {
+            displayError('invalidInput');
+            return '';
+        }
+        baselineText = decodedText;
     } else {
         const keypadPriority = [
             'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
@@ -207,19 +437,32 @@ function translateText(inputText, inputFormat, outputFormat) {
         ];
         const preferredCharacters = inputFormat === 'keypad' ? keypadPriority : [];
         const reverseMap = buildReverseMap(inputFormatMap.translations, preferredCharacters);
-        const inputTokens = inputText.split(/\s+/).filter(Boolean);
-        baselineCharacters = inputTokens.map((token) => reverseMap[token]);
+        const inputTokens = splitByFormat(inputText, inputFormat);
+        const baselineCharacters = inputTokens.map((token) => reverseMap[token]);
 
         if (baselineCharacters.some((character) => character === undefined)) {
             displayError('invalidInput');
             return '';
         }
+
+        baselineText = baselineCharacters.join('');
     }
 
     if (outputFormat === baselineFormat) {
-        return baselineCharacters.join('');
+        return baselineText;
     }
 
+    if (algorithmicFormats.has(outputFormat)) {
+        const encodedText = convertFromBaselineAlgorithmic(baselineText, outputFormat);
+        if (encodedText === null) {
+            displayError('invalidInput');
+            return '';
+        }
+
+        return encodedText;
+    }
+
+    const baselineCharacters = Array.from(baselineText);
     const outputTokens = baselineCharacters.map((character) => outputFormatMap.translations[character]);
 
     if (outputTokens.some((token) => token === undefined)) {
@@ -227,7 +470,7 @@ function translateText(inputText, inputFormat, outputFormat) {
         return '';
     }
 
-    return outputTokens.join(' ');
+    return tokenizedMapFormats.has(outputFormat) ? outputTokens.join(' ') : outputTokens.join('');
 }
 
 function displayError(errorKey) {
@@ -244,12 +487,31 @@ function displayError(errorKey) {
         });
 }
 
+function isEmojiAlphabetText(text) {
+    const compactText = text.replace(/\s+/g, '');
+
+    if (!compactText) {
+        return false;
+    }
+
+    return Array.from(compactText).every((character) => {
+        const codePoint = character.codePointAt(0);
+        return codePoint >= 0x1F1E6 && codePoint <= 0x1F1FF;
+    });
+}
+
 function detectInputFormat(text) {
     const morseCodePattern = /^[.\-\/\s]+$/;
     const binaryPattern = /^[01\s]+$/;
     const hexPattern = /^[0-9A-F\s]+$/i;
     const natoPattern = /^(Alpha|Bravo|Charlie|Delta|Echo|Foxtrot|Golf|Hotel|India|Juliett|Kilo|Lima|Mike|November|Oscar|Papa|Quebec|Romeo|Sierra|Tango|Uniform|Victor|Whiskey|X-ray|Yankee|Zulu|\s)+$/i;
+    const tapCodePattern = /^(?:[1-5]{2}|\/)(?:\s+(?:[1-5]{2}|\/))*$/;
     const keypadPattern = /^[0-9*\s]+$/;
+    const romanPattern = /^(?=[IVXLCDM\s]+$)[IVXLCDM\s]+$/i;
+    const braillePattern = /^[\u2800-\u28FF\s]+$/u;
+    const base64Pattern = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+    const urlPattern = /%[0-9A-Fa-f]{2}|\+/;
+    const pigLatinPattern = /\b[A-Za-z]+(?:way|ay)\b/;
 
     if (morseCodePattern.test(text)) {
         return 'morse';
@@ -259,6 +521,20 @@ function detectInputFormat(text) {
         return 'hex';
     } else if (natoPattern.test(text)) {
         return 'nato';
+    } else if (tapCodePattern.test(text)) {
+        return 'tapcode';
+    } else if (romanPattern.test(text)) {
+        return 'roman';
+    } else if (braillePattern.test(text)) {
+        return 'braille';
+    } else if (isEmojiAlphabetText(text)) {
+        return 'emoji';
+    } else if (base64Pattern.test(text.replace(/\s+/g, '')) && text.replace(/\s+/g, '').length % 4 === 0 && (/=|[+/]/.test(text))) {
+        return 'base64';
+    } else if (urlPattern.test(text)) {
+        return 'url';
+    } else if (pigLatinPattern.test(text)) {
+        return 'piglatin';
     } else if (keypadPattern.test(text)) {
         return 'keypad';
     } else {
