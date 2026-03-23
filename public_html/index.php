@@ -10,10 +10,10 @@
 <body>
     <header>
         <h1>Translator</h1>
-        <p>Translate to multiple formats</p>
-        <p>Translatable formats include: Alphanumeric, Binary, Morse Code, NATO Phonetic Alphabet and Keypad Numerics.</p>
-        <p>Auto-detection of input format is available, but you can also manually select the input format for better accuracy.</p>
-        <p>Use the controls to translate, swap input/output, clear fields, and play audio representations of the text.</p>
+        <p>Translate text between 17 different formats</p>
+        <p>Supported formats: Alphanumeric, Binary, HEX, Morse Code, NATO Phonetic Alphabet, Keypad Numerics, Base64, URL Encoding, ROT13, Caesar Cipher, Leetspeak, Roman Numerals, Pig Latin, Braille Unicode, Emoji Alphabet, Tap Code, and QWERTY→Dvorak Shift.</p>
+        <p>Use <strong>auto-detection</strong> to automatically identify your input format, or manually select it for more control. Translate bidirectionally between any two formats.</p>
+        <p>Features include audio playback (Morse code tones and text-to-speech), voice selection with multiple languages, and customizable audio parameters via the Options menu.</p>
     </header>
     <div class="input-section container">
         <h2>Input</h2>
