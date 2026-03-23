@@ -81,7 +81,7 @@
         <p id="errorMessage"></p>
     </div>
     <footer class="footer container">
-        <p>&copy; <?= date("Y") ?> Translator - Oscar Freij. All rights reserved.</p>
+        <p>&copy; <?= date("Y") ?> Translator - Oscar Freij. All rights reserved. <a href="https://github.com/OscarFreij/translator" target="_blank" rel="noopener noreferrer">GitHub Repository</a></p>
     </footer>
     <div id="optionsModal" class="modal" aria-hidden="true" role="dialog" aria-labelledby="optionsModalTitle" aria-describedby="optionsModalDesc">
         <div class="modal-content">
