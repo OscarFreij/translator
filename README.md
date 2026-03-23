@@ -25,7 +25,7 @@ A comprehensive web-based text translator supporting 17 different encoding and c
 | NATO Phonetic Alphabet | NATO phonetic spelling | `Hotel Echo Lima Lima Oscar` |
 | Keypad Numerics | Phone keypad (T9) style | `4 3 5 5 6` |
 | Base64 | Base64 encoding | `aGVsbG8=` |
-| URL Encoding | Percent-encoded URLs | `hello` → `hello` |
+| URL Encoding | Percent-encoded URLs | `hello world` → `hello%20world` |
 | ROT13 | ROT13 cipher | `uryyb` |
 | Caesar Cipher | Caesar shift (+3) | `khoor` |
 | Leetspeak | Internet slang encoding | `h3ll0` |
@@ -66,19 +66,30 @@ A comprehensive web-based text translator supporting 17 different encoding and c
 
 ```
 translator/
-├── public_html/
-│   ├── index.php              # Main HTML template
+├── public_html/                       # Frontend application
+│   ├── index.php                      # Main HTML template
 │   └── static/
 │       ├── css/
-│       │   └── master.css     # Stylesheet
+│       │   └── master.css             # Application stylesheet
 │       ├── js/
-│       │   └── main.js        # Core application logic
-│       └── data/
-│           ├── alphanumeric_*.json    # Format mapping files (12 total)
+│       │   └── main.js                # Core application logic (850+ lines)
+│       └── data/                      # Format mapping data
+│           ├── alphanumeric_binary.json
+│           ├── alphanumeric_hex.json
+│           ├── alphanumeric_morse.json
+│           ├── alphanumeric_nato.json
+│           ├── alphanumeric_keypad.json
+│           ├── alphanumeric_rot13.json
+│           ├── alphanumeric_caesar.json
+│           ├── alphanumeric_leetspeak.json
+│           ├── alphanumeric_braille.json
+│           ├── alphanumeric_emoji.json
+│           ├── alphanumeric_tapcode.json
+│           ├── alphanumeric_qwerty_dvorak.json
 │           └── error_messages.json    # Error message translations
-├── private_html/              # Private assets (not used in demo)
-├── tmp/                        # Temporary files
-└── README.md                   # This file
+├── .gitignore                         # Git ignore rules
+├── README.md                          # This file
+└── .git/                              # Git repository
 ```
 
 ## Usage
